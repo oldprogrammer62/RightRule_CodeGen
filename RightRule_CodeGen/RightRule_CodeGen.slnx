@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RightRule_CodeGen.Tests/RightRule_CodeGen.Tests.csproj" />
+  <Project Path="RightRule_CodeGen/RightRule_CodeGen.csproj" />
+</Solution>

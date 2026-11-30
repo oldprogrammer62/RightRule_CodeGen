@@ -1,0 +1,10 @@
+﻿        var ruleRegistration = rr.RuleService.BuildRule()
+            .Number(1)
+            .Name("")
+            .Context("")
+            .Statement("")
+            .Decision("")
+            .DecisionData("{}")
+            .OptionalData("{}")
+            .Build()
+            .Register(rr.RuleService);

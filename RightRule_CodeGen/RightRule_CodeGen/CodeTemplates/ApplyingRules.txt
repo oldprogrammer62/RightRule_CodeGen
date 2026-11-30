@@ -1,0 +1,23 @@
+﻿Single
+    // using RightRule.Models;
+    // using RightRule.RuleServices.RuleModels.BaseModels;
+    RightRule.RightRuleResult<IProcessedRule>? = rr.RuleService.ApplyRule("Context");
+
+First
+    // using RightRule.Models;
+    // using RightRule.RuleServices.RuleModels.BaseModels;
+    // using RightRule.LanguageProcessor.Evaluator;
+    List<RightRule.RightRuleResult<IProcessedRule>>? result = rr.RuleService.ApplyRules("Context", EvaluationTypeEnum.FIRST);
+
+Any
+    // using RightRule.Models;
+    // using RightRule.RuleServices.RuleModels.BaseModels;
+    // using RightRule.LanguageProcessor.Evaluator;
+    List<RightRule.RightRuleResult<IProcessedRule>>? result = rr.RuleService.ApplyRules("Context", EvaluationTypeEnum.ANY);
+
+All
+    // using RightRule.Models;
+    // using RightRule.RuleServices.RuleModels.BaseModels;
+    // using RightRule.LanguageProcessor.Evaluator;
+    List<RightRule.RightRuleResult<IProcessedRule>>? result = rr.RuleService.ApplyRules("Context", EvaluationTypeEnum.ALL);
+
