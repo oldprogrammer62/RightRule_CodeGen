@@ -1,0 +1,58 @@
+[
+  {
+    "DatasetName": "Person",
+    "DataItems": [
+      {
+        "Key": "Name",
+        "Value": "John"
+      },
+      {
+        "Key": "Surname",
+        "Value": "Smith"
+      },
+      {
+        "Key": "Age",
+        "Value": 20
+      }
+    ]
+  },
+  {
+    "DatasetName": "Order",
+    "DataItems": [
+      {
+        "Key": "value",
+        "Value": 500
+      }
+    ]
+  },
+  {
+    "DatasetName": "DiscountValues",
+    "DataItems": [
+      {
+        "Key": "LowValueOrder",
+        "Value": 10
+      },
+      {
+        "Key": "HighValueOrder",
+        "Value": 25
+      },
+      {
+        "Key": "HighestValueOrder",
+        "Value": 50
+      },
+      {
+        "Key": "NewCustomerOrder",
+        "Value": 2
+      }
+    ]
+  },
+  {
+    "DatasetName": "OrderHistory",
+    "DataItems": [
+      {
+        "Key": "NumberOfOrders",
+        "Value": 1
+      }
+    ]
+  }
+]

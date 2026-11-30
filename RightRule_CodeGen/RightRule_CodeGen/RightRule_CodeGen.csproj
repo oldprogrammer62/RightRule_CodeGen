@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RightRule" Version="1.0.1-beta.32" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="InputFiles\" />
+    <Folder Include="OutputFiles\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="OutputFiles/**/*.cs" />
+  </ItemGroup>
+
+</Project>

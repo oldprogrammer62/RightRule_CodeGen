@@ -1,0 +1,12 @@
+﻿    private readonly Dictionary<string, object> _data;
+    _data = new Dictionary<string, object>(StringComparer.Ordinal)
+    {
+        { "boolvalue", true },
+        { "intvalue", 100 },
+        { "floatvalue", 100.01 },
+        { "stringvalue", "Hello World" },
+        { "datevalue", new DateOnly(1970, 01, 01) },
+        { "datetimevalue", new DateTime(new DateOnly(1970, 01, 01), new TimeOnly(12, 30, 30)) }
+    };
+
+    var dataRegistration = rr.DataService.RegisterData("DatasetName", _Data);

@@ -1,0 +1,56 @@
+[
+  {
+    "Number": 1,
+    "Name": "CustomerAllowed",
+    "Context": "NewCustomer",
+    "Decision": "Allowed",
+    "DecisionData": "",
+    "Statement": "Person.Age \u003E= 21",
+    "OptionalData": ""
+  },
+  {
+    "Number": 2,
+    "Name": "CustomerNotAllowed",
+    "Context": "NewCustomer",
+    "Decision": "NotAllowed",
+    "DecisionData": "",
+    "Statement": "Person.Age \u003C 21",
+    "OptionalData": ""
+  },
+  {
+    "Number": 1,
+    "Name": "NewCustLowValue",
+    "Context": "PlaceOrder",
+    "Decision": "NewCustLowValue",
+    "DecisionData": "{Discount: $DiscountValues.LowValueOrder}",
+    "Statement": "OrderHistory.NumberOfOrders \u003C 3 and Order.value \u003C 100",
+    "OptionalData": ""
+  },
+  {
+    "Number": 2,
+    "Name": "NewCustHighValue",
+    "Context": "PlaceOrder",
+    "Decision": "NewCustHighValue",
+    "DecisionData": "{Discount: $DiscountValues.HighValueOrder}",
+    "Statement": "OrderHistory.NumberOfOrders \u003C 3 and Order.value \u003E= 100",
+    "OptionalData": ""
+  },
+  {
+    "Number": 3,
+    "Name": "ExistCustLowValue",
+    "Context": "PlaceOrder",
+    "Decision": "ExistingCustLowValue",
+    "DecisionData": "{Discount: $DiscountValues.HighValueOrder}",
+    "Statement": "OrderHistory.NumberOfOrders \u003E= 3 and Order.Value \u003C 100",
+    "OptionalData": ""
+  },
+  {
+    "Number": 4,
+    "Name": "ExistingCustHighValue",
+    "Context": "PlaceOrder",
+    "Decision": "ExistingCustHighValue",
+    "DecisionData": "{Discount: $DiscountValues.HighestValueOrder}",
+    "Statement": "OrderHistory.NumberOfOrders \u003E= 3 and Order.value \u003E= 100",
+    "OptionalData": ""
+  }
+]
