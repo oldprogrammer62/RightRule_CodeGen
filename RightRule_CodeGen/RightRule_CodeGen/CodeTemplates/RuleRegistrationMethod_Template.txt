@@ -1,0 +1,9 @@
+﻿private bool RegisterRules(IRightRuleSession rr)
+{
+	RegisterRules_{contextName}(rr);
+	RegisterRules_{contextName}(rr);
+}
+
+private bool RegisterRules_{contextName}(IRightRuleSession rr)
+{
+}

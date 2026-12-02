@@ -7,12 +7,10 @@ namespace RightRule_CodeGen;
 public sealed class RightRuleCodeGenerator
 {
     private readonly JsonInputReader _reader;
-    private readonly GeneratedSourceWriter _writer;
     public RightRuleCodeGenerator(CodeGenOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
         _reader = new JsonInputReader(options);
-        _writer = new GeneratedSourceWriter(options);
     }
 
     /// <summary>Generates rule registration methods and an ApplyRules method for one or more export files.</summary>
@@ -48,17 +46,22 @@ public sealed class RightRuleCodeGenerator
         if (contexts.Count == 0) throw new InvalidDataException("No rule contexts were found in the input files.");
 
         var output = new StringBuilder();
+        output.AppendLine("private bool RegisterRules(IRightRuleSession rr)")
+            .AppendLine("{");
+        foreach (var (name, _) in contexts.DistinctBy(x => x.Name, StringComparer.Ordinal))
+            output.AppendLine($"    if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return false;");
+        output.AppendLine("    return true;").AppendLine("}").AppendLine();
         foreach (var (name, rules) in contexts)
         {
-            output.AppendLine($"private bool RegisterRules_{JsonHelpers.Identifier(name)}()")
+            output.AppendLine($"private bool RegisterRules_{JsonHelpers.Identifier(name)}(IRightRuleSession rr)")
                 .AppendLine("{");
             for (var index = 0; index < rules.Count; index++) AppendRule(output, rules[index], index + 1);
             output.AppendLine("    return true;").AppendLine("}").AppendLine();
         }
-        output.AppendLine("private bool ApplyRules(string contextName)").AppendLine("{")
+        output.AppendLine("private bool ApplyRules(IRightRuleSession rr, string contextName)").AppendLine("{")
             .AppendLine("    switch (contextName)").AppendLine("    {");
         foreach (var (name, _) in contexts.DistinctBy(x => x.Name, StringComparer.Ordinal))
-            output.AppendLine($"        case {JsonHelpers.Literal(name)}:").AppendLine($"            if (!RegisterRules_{JsonHelpers.Identifier(name)}()) return false;").AppendLine("            break;");
+            output.AppendLine($"        case {JsonHelpers.Literal(name)}:").AppendLine($"            if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return false;").AppendLine("            break;");
         output.AppendLine("        default:").AppendLine("            return false;").AppendLine("    }");
         AppendApply(output, applicationType ?? RuleApplicationType.Single);
         output.AppendLine("}");
@@ -90,9 +93,14 @@ public sealed class RightRuleCodeGenerator
         if (sets.Count == 0) throw new InvalidDataException("No datasets were found in the input files.");
 
         var output = new StringBuilder();
+        output.AppendLine("private bool RegisterData(IRightRuleSession rr)")
+            .AppendLine("{");
+        foreach (var (name, _) in sets.DistinctBy(x => x.Name, StringComparer.Ordinal))
+            output.AppendLine($"    if (!RegisterData_{JsonHelpers.Identifier(name)}(rr)) return false;");
+        output.AppendLine("    return true;").AppendLine("}").AppendLine();
         foreach (var (name, data) in sets)
         {
-            output.AppendLine($"private bool RegisterData_{JsonHelpers.Identifier(name)}()")
+            output.AppendLine($"private bool RegisterData_{JsonHelpers.Identifier(name)}(IRightRuleSession rr)")
                 .AppendLine("{");
             if (registrationType == DataRegistrationType.Dictionary)
             {
@@ -118,7 +126,7 @@ public sealed class RightRuleCodeGenerator
     public string GenerateRules(string fileName, RuleApplicationType? applicationType = null) => GenerateRules([fileName], applicationType);
     public string GenerateData(string fileName, DataRegistrationType registrationType = DataRegistrationType.Variables) => GenerateData([fileName], registrationType);
 
-    /// <summary>Generates, saves, and returns rule source code. The file is named after the first input file.</summary>
+    /// <summary>Generates and returns rule source code.</summary>
     public string ProcessRules(IEnumerable<string> fileNames, RuleApplicationType? applicationType = null)
     {
         ArgumentNullException.ThrowIfNull(fileNames);
@@ -126,18 +134,16 @@ public sealed class RightRuleCodeGenerator
         if (inputs.Length == 0) throw new ArgumentException("At least one input file is required.", nameof(fileNames));
         var effectiveApplicationType = applicationType ?? RuleApplicationType.Single;
         var source = GenerateRules(inputs, effectiveApplicationType);
-        _writer.Write($"Rules_{effectiveApplicationType}", inputs[0], source);
         return source;
     }
 
-    /// <summary>Generates, saves, and returns data source code. The file is named after the first input file.</summary>
+    /// <summary>Generates and returns data source code.</summary>
     public string ProcessData(IEnumerable<string> fileNames, DataRegistrationType registrationType = DataRegistrationType.Variables)
     {
         ArgumentNullException.ThrowIfNull(fileNames);
         var inputs = fileNames.ToArray();
         if (inputs.Length == 0) throw new ArgumentException("At least one input file is required.", nameof(fileNames));
         var source = GenerateData(inputs, registrationType);
-        _writer.Write($"Data_{registrationType}", inputs[0], source);
         return source;
     }
 

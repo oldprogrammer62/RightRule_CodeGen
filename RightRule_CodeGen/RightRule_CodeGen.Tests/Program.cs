@@ -1,4 +1,3 @@
-using RightRule_CodeGen;
 using Xunit;
 
 namespace RightRule_CodeGen.Tests;
@@ -15,12 +14,12 @@ public sealed class RightRuleCodeGeneratorTests
     {
         var result = _generator.ProcessRules("Sample-rules.json", RuleApplicationType.Any);
 
-        Assert.Contains("private bool RegisterRules_NewCustomer()", result);
-        Assert.Contains("private bool RegisterRules_PlaceOrder()", result);
+        Assert.Contains("private bool RegisterRules_NewCustomer(IRightRuleSession rr)", result);
+        Assert.Contains("private bool RegisterRules_PlaceOrder(IRightRuleSession rr)", result);
         Assert.Contains(".Name(\"CustomerAllowed\")", result);
         Assert.Contains("var ruleRegistration2 =", result);
         Assert.Contains(".Statement(\"Person.Age >= 21\")", result);
-        Assert.Contains("private bool ApplyRules(string contextName)", result);
+        Assert.Contains("private bool ApplyRules(IRightRuleSession rr, string contextName)", result);
         Assert.Contains("EvaluationTypeEnum.ANY", result);
     }
 
@@ -38,7 +37,7 @@ public sealed class RightRuleCodeGeneratorTests
     {
         var result = _generator.ProcessData("Sample-data.json", DataRegistrationType.Variables);
 
-        Assert.Contains("private bool RegisterData_Person()", result);
+        Assert.Contains("private bool RegisterData_Person(IRightRuleSession rr)", result);
         Assert.Contains("var Age = 20;", result);
         Assert.Contains("RegisterData(\"Age\", Age)", result);
     }
@@ -60,7 +59,7 @@ public sealed class RightRuleCodeGeneratorTests
         try
         {
             File.WriteAllText(Path.Combine(inputDirectory, "data.json"), "[{\"DatasetName\":\"Values\",\"DataItems\":[{\"Key\":\"some-key\",\"Value\":1},{\"Key\":\"some key\",\"Value\":2},{\"Key\":\"class\",\"Value\":3}]}]");
-            var generator = new RightRuleCodeGenerator(new CodeGenOptions(inputDirectory, OutputDirectory));
+            var generator = new RightRuleCodeGenerator(new CodeGenOptions(inputDirectory));
 
             var result = generator.GenerateData("data.json");
 
@@ -75,16 +74,6 @@ public sealed class RightRuleCodeGeneratorTests
     }
 
     [Fact]
-    public void ProcessRules_SavesGeneratedSourceAndReturnsIt()
-    {
-        var result = _generator.ProcessRules("Sample-rules.json");
-
-        var generatedFile = Path.Combine(OutputDirectory, "Rules_Single_Sample-rules.g.cs");
-        Assert.True(File.Exists(generatedFile));
-        Assert.Equal(File.ReadAllText(generatedFile), result);
-    }
-
-    [Fact]
     public void GenerateRules_UsesAsciiOutputForUnicodeInput()
     {
         var inputDirectory = Path.Combine(Path.GetTempPath(), "RightRule_CodeGen.Tests", Guid.NewGuid().ToString("N"));
@@ -92,11 +81,11 @@ public sealed class RightRuleCodeGeneratorTests
         try
         {
             File.WriteAllText(Path.Combine(inputDirectory, "unicode.json"), "[{\"Number\":1,\"Name\":\"Règle\",\"Context\":\"Café\",\"Decision\":\"Éligible\",\"Statement\":\"true\"}]");
-            var generator = new RightRuleCodeGenerator(new CodeGenOptions(inputDirectory, OutputDirectory));
+            var generator = new RightRuleCodeGenerator(new CodeGenOptions(inputDirectory));
 
             var result = generator.ProcessRules("unicode.json");
 
-            Assert.Contains("RegisterRules_Caf_()", result);
+            Assert.Contains("RegisterRules_Caf_(IRightRuleSession rr)", result);
             Assert.All(result, character => Assert.True(character <= 127, $"Found non-ASCII character U+{(int)character:X4}."));
         }
         finally

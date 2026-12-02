@@ -8,6 +8,7 @@ The library must be developed in C#.
 The library must be built using SOLID principles.
 The code should be verbose and easily readable and separated into class files where appropriate (SOLID).
 
+The public API will provide an entry that takes a List of filenames. The files will be used as source of the data and/or rules to generate source code for.
 The library will have a configurable file location path.
 The Rule input files will be found in the configured file location path
 The Data input files will be found in the configured file location path
@@ -36,15 +37,15 @@ Rule application type, Single, First, Any, All (Matches RightRule apply type)
 Inputs
 Sample Rules JSON input can be found in \InputSamples
 Path to a file that contains a set of rules in JSON format, saved from RightRule_Developer.
-The template for the rule registration can be found in 
+The template for the rule registration can be found in \CodeTemplates. Filename: RuleRegistrationMethod_Template.txt
 
 Outputs
 Valid C# source code that will register the rules.
 Each Context should produce valid C# source code as a private bool method where the method name is "RegisterRules_" followed by the Context name.
 If the method produced contains more than 1 registration, the variable for the registration return should be unique, with a numeric suffix.
 An additional method should be included that is called "ApplyRules". This method should take the Context name as a parameter.
-The generated files should be saved to \OutputFiles
-The generated files should be saved to the \OutputFiles, same level as \InputFiles.
+**REMOVE** The generated files should be saved to \OutputFiles
+**REMOVE** The generated files should be saved to the \OutputFiles, same level as \InputFiles.
 
 ## DATA
 Options
@@ -53,13 +54,14 @@ Data structure to produce, single variable registration or Dictionary<string, ob
 Inputs
 Sample Data JSON input can be found in \InputSamples
 Path to a file that contains a set of data in JSON format, saved from RightRule_Developer.
+The template for the data registration can be found in \CodeTemplates. Filename: DataRegistrationMethod_Template.txt
 
 Outputs
 Valid C# source code that will register the data using the specified Data structure.
 Each dataset should produce valid C# source code as a private bool method where the method name is "RegisterData_" followed by the Dataset name.
 If the method produced contains more than 1 registration, the variable for the registration return should be unique, with a numeric suffix.
-The generated files should be saved to \OutputFiles
-The generated files should be saved to the \OutputFiles, same level as \InputFiles.
+**REMOVE** The generated files should be saved to \OutputFiles
+**REMOVE** The generated files should be saved to the \OutputFiles, same level as \InputFiles.
 
 ## TESTS
 Write tests in XUnit that show how the library works.

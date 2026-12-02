@@ -4,19 +4,19 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+
+    <PackageId>RightRule_CodeGen</PackageId>
+    <Version>1.0.1-beta.2</Version>
+    <Authors>Mark Belton</Authors>
+    <Description>RightRule_CodeGen. Produce Rule and Data registration source code</Description>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="RightRule" Version="1.0.1-beta.32" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Folder Include="InputFiles\" />
-    <Folder Include="OutputFiles\" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="OutputFiles/**/*.cs" />
   </ItemGroup>
 
 </Project>

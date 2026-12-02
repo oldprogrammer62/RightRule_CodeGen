@@ -1,0 +1,9 @@
+﻿private bool RegisterData(IRightRuleSession rr)
+{
+	RegisterData_{datasetName}(rr);
+	RegisterData_{datasetName}(rr);
+}
+
+private bool RegisterData_{datasetName}(IRightRuleSession rr)
+{
+}
