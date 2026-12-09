@@ -14,10 +14,9 @@ public sealed class CodeGenOptions
 
 public enum RuleApplicationType
 {
-    Single,
-    First,
-    Any,
-    All
+    FIRST,
+    ANY,
+    ALL
 }
 
 public enum DataRegistrationType

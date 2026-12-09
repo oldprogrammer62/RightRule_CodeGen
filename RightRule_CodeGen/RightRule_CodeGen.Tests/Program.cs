@@ -1,3 +1,4 @@
+using RightRule.Models;
 using Xunit;
 
 namespace RightRule_CodeGen.Tests;
@@ -12,24 +13,26 @@ public sealed class RightRuleCodeGeneratorTests
     [Fact]
     public void GenerateRules_GroupsRulesByContextAndIncludesApplyMethod()
     {
-        var result = _generator.ProcessRules("Sample-rules.json", RuleApplicationType.Any);
+        var result = _generator.ProcessRules("Sample-rules.json", RuleApplicationType.ANY);
 
         Assert.Contains("private bool RegisterRules_NewCustomer(IRightRuleSession rr)", result);
         Assert.Contains("private bool RegisterRules_PlaceOrder(IRightRuleSession rr)", result);
         Assert.Contains(".Name(\"CustomerAllowed\")", result);
         Assert.Contains("var ruleRegistration2 =", result);
         Assert.Contains(".Statement(\"Person.Age >= 21\")", result);
-        Assert.Contains("private bool ApplyRules(IRightRuleSession rr, string contextName)", result);
+        Assert.Contains("private List<RightRule.RightRuleResult<IProcessedRule>> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType)", result);
         Assert.Contains("EvaluationTypeEnum.ANY", result);
     }
 
     [Fact]
-    public void GenerateRules_UsesApplyRuleWhenNoApplyTypeIsSpecified()
+    public void GenerateRules_DefaultsToFirstWhenNoApplyTypeIsSpecified()
     {
         var result = _generator.GenerateRules("Sample-rules.json");
 
-        Assert.Contains("rr.RuleService.ApplyRule(contextName)", result);
-        Assert.DoesNotContain("rr.RuleService.ApplyRules(contextName", result);
+        Assert.Contains("ApplyRules(rr, contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST)", result);
+        Assert.Contains("evaluationType ??= RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST;", result);
+        Assert.Contains("rr.RuleService.ApplyRules(contextName, evaluationType.Value)", result);
+        Assert.DoesNotContain("rr.RuleService.ApplyRule(contextName);", result);
     }
 
     [Fact]
@@ -92,5 +95,17 @@ public sealed class RightRuleCodeGeneratorTests
         {
             Directory.Delete(inputDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void GenerateRules()
+    {
+        var generator = new RightRuleCodeGenerator();
+
+        string path = @"C:\temp\Session1-rules2.json";
+
+        var result = generator.GenerateRules(path);
+
+        Assert.NotNull(result);
     }
 }

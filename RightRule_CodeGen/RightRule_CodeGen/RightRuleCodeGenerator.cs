@@ -6,7 +6,13 @@ namespace RightRule_CodeGen;
 /// <summary>Generates C# registration and application snippets from RightRule JSON exports.</summary>
 public sealed class RightRuleCodeGenerator
 {
-    private readonly JsonInputReader _reader;
+    private readonly JsonInputReader? _reader;
+
+    public RightRuleCodeGenerator()
+    {
+        _reader = null;
+    }
+
     public RightRuleCodeGenerator(CodeGenOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -17,10 +23,11 @@ public sealed class RightRuleCodeGenerator
     public string GenerateRules(IEnumerable<string> fileNames, RuleApplicationType? applicationType = null)
     {
         ArgumentNullException.ThrowIfNull(fileNames);
+        ValidateApplicationType(applicationType);
         var contexts = new List<(string Name, List<JsonElement> Rules)>();
         foreach (var file in fileNames)
         {
-            using var document = _reader.Read(file);
+            using var document = ReadInputFile(file);
             var root = document.RootElement;
             var explicitContexts = JsonHelpers.Find(root, "Contexts", "RuleContexts");
             var found = explicitContexts is { ValueKind: JsonValueKind.Array }
@@ -46,11 +53,17 @@ public sealed class RightRuleCodeGenerator
         if (contexts.Count == 0) throw new InvalidDataException("No rule contexts were found in the input files.");
 
         var output = new StringBuilder();
-        output.AppendLine("private bool RegisterRules(IRightRuleSession rr)")
-            .AppendLine("{");
-        foreach (var (name, _) in contexts.DistinctBy(x => x.Name, StringComparer.Ordinal))
-            output.AppendLine($"    if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return false;");
-        output.AppendLine("    return true;").AppendLine("}").AppendLine();
+        AppendUsingDirectives(output);
+        var distinctContexts = contexts.DistinctBy(x => x.Name, StringComparer.Ordinal).ToArray();
+        var appliedRuleType = "RightRule.RightRuleResult<IProcessedRule>";
+        output.AppendLine($"private (bool Success, List<{appliedRuleType}> AppliedRules) ProcessRules(IRightRuleSession rr, string contextName)")
+            .AppendLine("{")
+            .AppendLine("    if (string.IsNullOrWhiteSpace(contextName)) return (false, new List<" + appliedRuleType + ">());");
+        foreach (var (name, _) in distinctContexts)
+            output.AppendLine($"    if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return (false, new List<{appliedRuleType}>());");
+        var effectiveApplicationType = applicationType ?? RuleApplicationType.FIRST;
+        output.AppendLine($"    return (true, ApplyRules(rr, contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.{effectiveApplicationType}));")
+            .AppendLine("}").AppendLine();
         foreach (var (name, rules) in contexts)
         {
             output.AppendLine($"private bool RegisterRules_{JsonHelpers.Identifier(name)}(IRightRuleSession rr)")
@@ -58,12 +71,10 @@ public sealed class RightRuleCodeGenerator
             for (var index = 0; index < rules.Count; index++) AppendRule(output, rules[index], index + 1);
             output.AppendLine("    return true;").AppendLine("}").AppendLine();
         }
-        output.AppendLine("private bool ApplyRules(IRightRuleSession rr, string contextName)").AppendLine("{")
-            .AppendLine("    switch (contextName)").AppendLine("    {");
-        foreach (var (name, _) in contexts.DistinctBy(x => x.Name, StringComparer.Ordinal))
-            output.AppendLine($"        case {JsonHelpers.Literal(name)}:").AppendLine($"            if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return false;").AppendLine("            break;");
-        output.AppendLine("        default:").AppendLine("            return false;").AppendLine("    }");
-        AppendApply(output, applicationType ?? RuleApplicationType.Single);
+        output.AppendLine($"private List<{appliedRuleType}> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType)").AppendLine("{")
+            .AppendLine("    evaluationType ??= RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST;")
+            .AppendLine("    var results = rr.RuleService.ApplyRules(contextName, evaluationType.Value);")
+            .AppendLine("    return results ?? new List<" + appliedRuleType + ">();");
         output.AppendLine("}");
         return output.ToString();
     }
@@ -75,7 +86,7 @@ public sealed class RightRuleCodeGenerator
         var sets = new List<(string Name, JsonElement Data)>();
         foreach (var file in fileNames)
         {
-            using var document = _reader.Read(file);
+            using var document = ReadInputFile(file);
             var root = document.RootElement;
             var named = JsonHelpers.Find(root, "Datasets", "DataSets", "Data");
             var found = named is { ValueKind: JsonValueKind.Array }
@@ -93,6 +104,7 @@ public sealed class RightRuleCodeGenerator
         if (sets.Count == 0) throw new InvalidDataException("No datasets were found in the input files.");
 
         var output = new StringBuilder();
+        AppendUsingDirectives(output);
         output.AppendLine("private bool RegisterData(IRightRuleSession rr)")
             .AppendLine("{");
         foreach (var (name, _) in sets.DistinctBy(x => x.Name, StringComparer.Ordinal))
@@ -132,8 +144,7 @@ public sealed class RightRuleCodeGenerator
         ArgumentNullException.ThrowIfNull(fileNames);
         var inputs = fileNames.ToArray();
         if (inputs.Length == 0) throw new ArgumentException("At least one input file is required.", nameof(fileNames));
-        var effectiveApplicationType = applicationType ?? RuleApplicationType.Single;
-        var source = GenerateRules(inputs, effectiveApplicationType);
+        var source = GenerateRules(inputs, applicationType);
         return source;
     }
 
@@ -150,6 +161,26 @@ public sealed class RightRuleCodeGenerator
     public string ProcessRules(string fileName, RuleApplicationType? applicationType = null) => ProcessRules([fileName], applicationType);
     public string ProcessData(string fileName, DataRegistrationType registrationType = DataRegistrationType.Variables) => ProcessData([fileName], registrationType);
 
+    private JsonDocument ReadInputFile(string fileName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        if (Path.IsPathRooted(fileName)) return JsonInputReader.ReadFullPath(fileName);
+        if (_reader is null)
+            throw new ArgumentException("A generator created without an input directory requires a full path to each input file.", nameof(fileName));
+        return _reader.Read(fileName);
+    }
+
+    private static void AppendUsingDirectives(StringBuilder output)
+    {
+        output.AppendLine("using System;")
+            .AppendLine("using System.Collections.Generic;")
+            .AppendLine("using RightRule;")
+            .AppendLine("using RightRule.Models;")
+            .AppendLine("using RightRule.ServiceRegister;")
+            .AppendLine("using RightRule.LanguageProcessor;")
+            .AppendLine();
+    }
+
     private static void AppendRule(StringBuilder output, JsonElement rule, int registrationNumber)
     {
         var number = JsonHelpers.Find(rule, "Number", "RuleNumber") is { } n ? JsonHelpers.ValueExpression(n) : "0";
@@ -165,17 +196,13 @@ public sealed class RightRuleCodeGenerator
             .AppendLine($"        .Context({JsonHelpers.Literal(context)})").AppendLine($"        .Statement({JsonHelpers.Literal(statement)})")
             .AppendLine($"        .Decision({JsonHelpers.Literal(decision)})").AppendLine($"        .DecisionData({JsonHelpers.Literal(decisionData)})")
             .AppendLine($"        .OptionalData({JsonHelpers.Literal(optionalData)})").AppendLine("        .Build()")
-            .AppendLine("        .Register(rr.RuleService);");
+            .AppendLine("        .Register(rr.RuleService);")
+            .AppendLine($"    if (!{registrationVariable}) return false;");
     }
 
-    private static void AppendApply(StringBuilder output, RuleApplicationType type)
+    private static void ValidateApplicationType(RuleApplicationType? type)
     {
-        if (!Enum.IsDefined(type)) throw new ArgumentOutOfRangeException(nameof(type));
-        if (type == RuleApplicationType.Single)
-            output.AppendLine("    var result = rr.RuleService.ApplyRule(contextName);").AppendLine("    return result is not null;");
-        else
-            output.AppendLine($"    var result = rr.RuleService.ApplyRules(contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.{type.ToString().ToUpperInvariant()});")
-                .AppendLine("    return result is not null && result.Count > 0;");
+        if (type is { } value && !Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(type));
     }
 
     private static IEnumerable<(string Key, JsonElement Value)> DataEntries(JsonElement data)

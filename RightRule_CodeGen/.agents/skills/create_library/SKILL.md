@@ -8,6 +8,8 @@ The library must be developed in C#.
 The library must be built using SOLID principles.
 The code should be verbose and easily readable and separated into class files where appropriate (SOLID).
 
+The purpose of this codegen library is to do the developers heavy lifting. It is paired with the rightrule_developer application that provides a data and rule simulation environment.
+
 The public API will provide an entry that takes a List of filenames. The files will be used as source of the data and/or rules to generate source code for.
 The library will have a configurable file location path.
 The Rule input files will be found in the configured file location path
@@ -18,10 +20,18 @@ The Rule API will receive the input file name/names
 The Rule API can receive the apply method.
 If no apply method is specified then use ApplyRule()
 
+RightRule_CodeGen should also be instantiable without a base file path.
+Expose a public API that accepts a full path to a file to be loaded and processed.
+
 RightRule_CodeGen will expose a public API for processing Data into source code
 The Data API will receive the input file name/names
 
 The output will be returned as a properly formatted string.
+The generated code should include the following using directives
+using RightRule;
+using RightRule.Models;
+using RightRule.ServiceRegister;
+using RightRule.LanguageProcessor;
 
 Do **NOT** make any code changes to RightRule
 Do **NOT** make any code changes RightRule_Developer
@@ -32,7 +42,7 @@ Consider '$', '>', '<', '=', '%', '@', '&' as readable characters that are expec
 
 ## RULES
 Options
-Rule application type, Single, First, Any, All (Matches RightRule apply type)
+Rule application type: FIRST, ANY, ALL (Matches RightRule apply type)
 
 Inputs
 Sample Rules JSON input can be found in \InputSamples
@@ -66,3 +76,15 @@ If the method produced contains more than 1 registration, the variable for the r
 ## TESTS
 Write tests in XUnit that show how the library works.
 Write tests in XUnit that prove the library works.
+
+## 'Rules' Generated code expectations
+The generated code should look and feel like production ready code.
+There should be a top level method that calls the individual methods to register rules.
+The top level function should take a 'Context' as a string parameter.
+Each rule register method should return a boolean to indicate rules have been registered successfully.
+The top level method should call all rule registration methods, regardless of 'Context'.
+The top level function should then call the "Apply Rules" function, with a 'Context' string parameter and a enum param for FIRST, ANY, ALL.
+The "Apply Rules" function should return the List of applied rules, this acts as the decision for the calling application to act on.
+You need to decide how the calling application will call the top level function, this is important so the calling app can know if the process was successful or not, and what the decision is to act on.
+
+
