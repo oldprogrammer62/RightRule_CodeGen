@@ -7,16 +7,13 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 
     <PackageId>RightRule_CodeGen</PackageId>
-    <Version>1.0.1-beta.2</Version>
+    <Version>1.0.1-beta.5</Version>
     <Authors>Mark Belton</Authors>
     <Description>RightRule_CodeGen. Produce Rule and Data registration source code</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <Folder Include="InputFiles\" />
-  </ItemGroup>
-
-  <ItemGroup>
   </ItemGroup>
 
 </Project>
