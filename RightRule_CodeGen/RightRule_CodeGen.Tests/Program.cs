@@ -20,7 +20,7 @@ public sealed class RightRuleCodeGeneratorTests
         Assert.Contains(".Name(\"CustomerAllowed\")", result);
         Assert.Contains("var ruleRegistration2 =", result);
         Assert.Contains(".Statement(\"Person.Age >= 21\")", result);
-        Assert.Contains("private List<RightRule.RightRuleResult<IProcessedRule>> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType)", result);
+        Assert.Contains("public List<RightRule.RightRuleResult<IProcessedRule>> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType = RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.ANY)", result);
         Assert.Contains("EvaluationTypeEnum.ANY", result);
     }
 
@@ -29,7 +29,7 @@ public sealed class RightRuleCodeGeneratorTests
     {
         var result = _generator.GenerateRules("Sample-rules.json");
 
-        Assert.Contains("ApplyRules(rr, contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST)", result);
+        Assert.Contains("public List<RightRule.RightRuleResult<IProcessedRule>> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType = RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST)", result);
         Assert.Contains("evaluationType ??= RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST;", result);
         Assert.Contains("rr.RuleService.ApplyRules(contextName, evaluationType.Value)", result);
         Assert.DoesNotContain("rr.RuleService.ApplyRule(contextName);", result);

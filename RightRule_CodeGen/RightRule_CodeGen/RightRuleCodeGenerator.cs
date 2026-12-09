@@ -56,14 +56,14 @@ public sealed class RightRuleCodeGenerator
         AppendUsingDirectives(output);
         var distinctContexts = contexts.DistinctBy(x => x.Name, StringComparer.Ordinal).ToArray();
         var appliedRuleType = "RightRule.RightRuleResult<IProcessedRule>";
-        output.AppendLine($"private (bool Success, List<{appliedRuleType}> AppliedRules) ProcessRules(IRightRuleSession rr, string contextName)")
+        output.AppendLine("private bool RegisterRules(IRightRuleSession rr)")
             .AppendLine("{")
-            .AppendLine("    if (string.IsNullOrWhiteSpace(contextName)) return (false, new List<" + appliedRuleType + ">());");
+            .AppendLine("    var registrationSucceeded = true;");
         foreach (var (name, _) in distinctContexts)
-            output.AppendLine($"    if (!RegisterRules_{JsonHelpers.Identifier(name)}(rr)) return (false, new List<{appliedRuleType}>());");
-        var effectiveApplicationType = applicationType ?? RuleApplicationType.FIRST;
-        output.AppendLine($"    return (true, ApplyRules(rr, contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.{effectiveApplicationType}));")
+            output.AppendLine($"    registrationSucceeded = RegisterRules_{JsonHelpers.Identifier(name)}(rr) && registrationSucceeded;");
+        output.AppendLine("    return registrationSucceeded;")
             .AppendLine("}").AppendLine();
+
         foreach (var (name, rules) in contexts)
         {
             output.AppendLine($"private bool RegisterRules_{JsonHelpers.Identifier(name)}(IRightRuleSession rr)")
@@ -71,7 +71,9 @@ public sealed class RightRuleCodeGenerator
             for (var index = 0; index < rules.Count; index++) AppendRule(output, rules[index], index + 1);
             output.AppendLine("    return true;").AppendLine("}").AppendLine();
         }
-        output.AppendLine($"private List<{appliedRuleType}> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType)").AppendLine("{")
+        var defaultEvaluationType = applicationType ?? RuleApplicationType.FIRST;
+        output.AppendLine($"public List<{appliedRuleType}> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType = RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.{defaultEvaluationType})").AppendLine("{")
+            .AppendLine("    if (string.IsNullOrWhiteSpace(contextName)) return new List<" + appliedRuleType + ">();")
             .AppendLine("    evaluationType ??= RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST;")
             .AppendLine("    var results = rr.RuleService.ApplyRules(contextName, evaluationType.Value);")
             .AppendLine("    return results ?? new List<" + appliedRuleType + ">();");
@@ -197,7 +199,7 @@ public sealed class RightRuleCodeGenerator
             .AppendLine($"        .Decision({JsonHelpers.Literal(decision)})").AppendLine($"        .DecisionData({JsonHelpers.Literal(decisionData)})")
             .AppendLine($"        .OptionalData({JsonHelpers.Literal(optionalData)})").AppendLine("        .Build()")
             .AppendLine("        .Register(rr.RuleService);")
-            .AppendLine($"    if (!{registrationVariable}) return false;");
+            .AppendLine($"    if ({registrationVariable}.Status != RegistrationStatusEnum.SUCCESS) return false;");
     }
 
     private static void ValidateApplicationType(RuleApplicationType? type)

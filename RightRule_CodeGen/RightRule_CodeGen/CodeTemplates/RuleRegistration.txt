@@ -8,3 +8,4 @@
             .OptionalData("{}")
             .Build()
             .Register(rr.RuleService);
+        if (ruleRegistration.Status != RegistrationStatusEnum.SUCCESS) return false;
