@@ -1,0 +1,28 @@
+    private void ProcessDecision_{{CONTEXT_IDENTIFIER}}(List<RightRuleResult<IProcessedRule>> results)
+    {
+        if (results == null || results.Count == 0)
+        {
+            return;
+        }
+        RightRuleResult<IProcessedRule>? priorityRule = GetPriorityRule(results);
+        if (priorityRule == null)
+        {
+            return;
+        }
+        switch (priorityRule.Decision)
+        {
+{{DECISION_CASES}}
+            default:
+                Console.WriteLine($"Unknown decision: {priorityRule.Decision}");
+                break;
+        }
+    }
+
+    private RightRuleResult<IProcessedRule>? GetPriorityRule(List<RightRuleResult<IProcessedRule>> results)
+    {
+        if (results == null || results.Count == 0)
+        {
+            return null;
+        }
+        return results[0];
+    }

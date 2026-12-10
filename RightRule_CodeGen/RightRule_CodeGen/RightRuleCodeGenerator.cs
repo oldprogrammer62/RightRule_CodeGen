@@ -54,7 +54,7 @@ public sealed class RightRuleCodeGenerator
 
         var output = new StringBuilder();
         AppendUsingDirectives(output);
-        var distinctContexts = contexts.DistinctBy(x => x.Name, StringComparer.Ordinal).ToArray();
+        var distinctContexts = contexts.GroupBy(x => x.Name, StringComparer.Ordinal).Select(group => (Name: group.Key, Rules: group.SelectMany(item => item.Rules).ToList())).ToArray();
         var appliedRuleType = "RightRule.RightRuleResult<IProcessedRule>";
         output.AppendLine("private bool RegisterRules(IRightRuleSession rr)")
             .AppendLine("{")
@@ -64,15 +64,15 @@ public sealed class RightRuleCodeGenerator
         output.AppendLine("    return registrationSucceeded;")
             .AppendLine("}").AppendLine();
 
-        foreach (var (name, rules) in contexts)
+        foreach (var (name, rules) in distinctContexts)
         {
             output.AppendLine($"private bool RegisterRules_{JsonHelpers.Identifier(name)}(IRightRuleSession rr)")
                 .AppendLine("{");
             for (var index = 0; index < rules.Count; index++) AppendRule(output, rules[index], index + 1);
             output.AppendLine("    return true;").AppendLine("}").AppendLine();
         }
-        var defaultEvaluationType = applicationType ?? RuleApplicationType.FIRST;
-        output.AppendLine($"public List<{appliedRuleType}> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType = RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.{defaultEvaluationType})").AppendLine("{")
+        AppendFlowControlMethods(output, distinctContexts);
+        output.AppendLine($"public List<{appliedRuleType}> ApplyRules(IRightRuleSession rr, string contextName, RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum? evaluationType)").AppendLine("{")
             .AppendLine("    if (string.IsNullOrWhiteSpace(contextName)) return new List<" + appliedRuleType + ">();")
             .AppendLine("    evaluationType ??= RightRule.LanguageProcessor.Evaluator.EvaluationTypeEnum.FIRST;")
             .AppendLine("    var results = rr.RuleService.ApplyRules(contextName, evaluationType.Value);")
@@ -202,6 +202,27 @@ public sealed class RightRuleCodeGenerator
             .AppendLine($"    if ({registrationVariable}.Status != RegistrationStatusEnum.SUCCESS) return false;");
     }
 
+    private static void AppendFlowControlMethods(StringBuilder output, IEnumerable<(string Name, List<JsonElement> Rules)> contexts)
+    {
+        using var stream = typeof(RightRuleCodeGenerator).Assembly.GetManifestResourceStream("RightRule_CodeGen.CodeTemplates.FlowControlMethod_Template.txt")
+            ?? throw new InvalidOperationException("The flow control method template is unavailable.");
+        using var reader = new StreamReader(stream);
+        var template = reader.ReadToEnd();
+        var helperStart = template.IndexOf("    private RightRuleResult<IProcessedRule>? GetPriorityRule", StringComparison.Ordinal);
+        if (helperStart < 0) throw new InvalidOperationException("The flow control template has no priority helper.");
+        var decisionTemplate = template[..helperStart];
+        var helperTemplate = template[helperStart..];
+        foreach (var (name, rules) in contexts)
+        {
+            var cases = rules.Select(rule => JsonHelpers.String(rule, "Decision", "Action"))
+                .Where(decision => !string.IsNullOrWhiteSpace(decision))
+                .Distinct(StringComparer.Ordinal)
+                .Select(decision => $"            case {JsonHelpers.Literal(decision)}: break;");
+            output.AppendLine(decisionTemplate.Replace("{{CONTEXT_IDENTIFIER}}", JsonHelpers.Identifier(name), StringComparison.Ordinal)
+                .Replace("{{DECISION_CASES}}", string.Join(Environment.NewLine, cases), StringComparison.Ordinal));
+        }
+        output.AppendLine(helperTemplate);
+    }
     private static void ValidateApplicationType(RuleApplicationType? type)
     {
         if (type is { } value && !Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(type));
