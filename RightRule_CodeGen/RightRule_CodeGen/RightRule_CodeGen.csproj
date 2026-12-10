@@ -7,7 +7,7 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 
     <PackageId>RightRule_CodeGen</PackageId>
-    <Version>1.0.1-beta.9</Version>
+    <Version>1.0.1-beta.10</Version>
     <Authors>Mark Belton</Authors>
     <Description>RightRule_CodeGen. Produce Rule and Data registration source code</Description>
   </PropertyGroup>
